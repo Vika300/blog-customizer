@@ -8,7 +8,7 @@ import { OptionType, fontSizeOptions, defaultArticleState,
 	ArticleStateType, fontFamilyOptions, fontColors, backgroundColors, contentWidthArr} from 'src/constants/articleProps'
 
 import styles from './ArticleParamsForm.module.scss';
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useRef, useEffect } from 'react';
 
 type TArcticleParamsForm = {
 	initialState: ArticleStateType,
@@ -17,7 +17,22 @@ type TArcticleParamsForm = {
 
 export const ArticleParamsForm = ({initialState, setState}: TArcticleParamsForm) => {
 	const [isOpen, setIsOpen] = useState(false);
-	const [sideBarState, setSideBarState] = useState<ArticleStateType>(initialState)
+	const [sideBarState, setSideBarState] = useState<ArticleStateType>(initialState);
+	const sidebarRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		const handleClickOutside = (event: MouseEvent) => {
+			if (sidebarRef.current && !sidebarRef.current.contains(event.target as Node)) {
+				setIsOpen(false);
+			}
+		};
+	
+		if (isOpen) {
+		    document.addEventListener('mousedown', handleClickOutside);
+		} else {
+			document.removeEventListener('mousedown', handleClickOutside);
+		}
+	}, [isOpen]);
 
 	const changeFontFamily = (select: OptionType) => {
 		setSideBarState({...sideBarState, fontFamilyOption: select})
@@ -49,7 +64,8 @@ export const ArticleParamsForm = ({initialState, setState}: TArcticleParamsForm)
 		setState(sideBarState)
 	};
 
-	const handleReset = () => {
+	const handleReset = (e: FormEvent) => {
+		e.preventDefault();
 		setSideBarState(defaultArticleState)
 		setState(defaultArticleState)
 	}
@@ -57,13 +73,13 @@ export const ArticleParamsForm = ({initialState, setState}: TArcticleParamsForm)
 	return (
 		<>
 			<ArrowButton isOpen={isOpen} onClick={togglePanel}/>
-			<aside className={`${styles.container} ${isOpen ? styles.container_open : ''}`} >
-				<form className={styles.form} onSubmit={handleSubmit}>
+			<aside ref={sidebarRef} className={`${styles.container} ${isOpen ? styles.container_open : ''}`} >
+				<form className={styles.form} onSubmit={handleSubmit} onReset={handleReset}>
 					<Text 
                         size = {31} 
                         weight = {800} 
                         uppercase 
-                        as = {'h3'}
+                        as = {'h2'}
                         align = 'left'
                     >
                         Задайте параметры
@@ -100,7 +116,7 @@ export const ArticleParamsForm = ({initialState, setState}: TArcticleParamsForm)
                         title = 'Ширина контента'						
                     />
 					<div className={styles.bottomContainer}>
-						<Button title='Сбросить' htmlType='reset' type='clear' onClick = {handleReset}/>
+						<Button title='Сбросить' htmlType='reset' type='clear' />
 						<Button title='Применить' htmlType='submit' type='apply' />
 					</div>
 				</form>
